@@ -313,7 +313,7 @@ const decodeScalar = (n: Uint8Array) => bytesToNumberLE(n) >> _3n;
  * getPublicKey(secretKey);
  * ```
  */
-export function getPublicKey(secretKey: Uint8Array): Uint8Array {
+export function getPublicKey(secretKey: Uint8Array): Uint8Array<ArrayBuffer> {
   abytes('secretKey', secretKey, 64);
   const scalar = decodeScalar(secretKey.subarray(0, 32));
   return RistrettoPoint.BASE.multiply(scalar).toBytes();
@@ -332,7 +332,7 @@ export function getPublicKey(secretKey: Uint8Array): Uint8Array {
  * secretFromSeed(randomBytes(32));
  * ```
  */
-export function secretFromSeed(seed: Uint8Array): Uint8Array {
+export function secretFromSeed(seed: Uint8Array): Uint8Array<ArrayBuffer> {
   abytes('seed', seed, 32);
   const r = sha512(seed);
   // Match schnorrkel's Ed25519-compatible seed expansion before normalizing into this
@@ -373,7 +373,7 @@ export function secretFromSeed(seed: Uint8Array): Uint8Array {
  * const publicKey = getPublicKey(normalized.subarray(0, 64));
  * ```
  */
-export function fromKeypair(pair: Uint8Array): Uint8Array {
+export function fromKeypair(pair: Uint8Array): Uint8Array<ArrayBuffer> {
   abytes('keypair', pair, 96);
   const sk = pair.subarray(0, 32);
   const nonce = pair.subarray(32, 64);
@@ -411,7 +411,7 @@ export function sign(
   secretKey: Uint8Array,
   message: Uint8Array,
   random: Uint8Array = randomBytes(32)
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
   abytes('message', message);
   abytes('secretKey', secretKey, 64);
   const t = new SigningContext('SigningContext');
@@ -497,7 +497,10 @@ export function verify(message: Uint8Array, signature: Uint8Array, publicKey: Ui
  * getSharedSecret(alice, getPublicKey(bob));
  * ```
  */
-export function getSharedSecret(secretKey: Uint8Array, publicKey: Uint8Array): Uint8Array {
+export function getSharedSecret(
+  secretKey: Uint8Array,
+  publicKey: Uint8Array
+): Uint8Array<ArrayBuffer> {
   abytes('secretKey', secretKey, 64);
   abytes('publicKey', publicKey, 32);
   const keyScalar = decodeScalar(secretKey.subarray(0, 32));

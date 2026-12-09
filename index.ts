@@ -19,14 +19,7 @@ import {
 } from '@noble/curves/utils.js';
 import { sha512 } from '@noble/hashes/sha2.js';
 import { keccakP } from '@noble/hashes/sha3.js';
-import {
-  concatBytes,
-  randomBytes,
-  u32,
-  utf8ToBytes,
-  type TArg,
-  type TRet,
-} from '@noble/hashes/utils.js';
+import { concatBytes, randomBytes, u32, utf8ToBytes } from '@noble/hashes/utils.js';
 
 // prettier-ignore
 const _0n = /* @__PURE__ */ BigInt(0), _3n = /* @__PURE__ */ BigInt(3);
@@ -34,15 +27,15 @@ const RistrettoPoint = /* @__PURE__ */ (() => ristretto255.Point)();
 type Point = typeof ristretto255.Point.BASE;
 type Data = string | Uint8Array;
 
-function toData(d: TArg<Data>): TRet<Uint8Array> {
+function toData(d: Data): Uint8Array {
   // Merlin/STROBE operate on byte strings.
   // JS strings are accepted here only as a UTF-8 convenience wrapper.
-  if (typeof d === 'string') return utf8ToBytes(d) as TRet<Uint8Array>;
-  if (isBytes(d)) return d as TRet<Uint8Array>;
+  if (typeof d === 'string') return utf8ToBytes(d) as Uint8Array;
+  if (isBytes(d)) return d as Uint8Array;
   throw new TypeError('Wrong data');
 }
 // Could've used bytes from hashes/assert, but we add extra arg
-function abytes(title: string, b: TArg<Uint8Array>, ...lengths: number[]) {
+function abytes(title: string, b: Uint8Array, ...lengths: number[]) {
   // Fixed-width wire formats pass explicit lengths.
   // Raw transcript/message inputs only need the byte-string check.
   if (!isBytes(b)) throw new TypeError(`${title}: Uint8Array expected`);
@@ -61,7 +54,7 @@ function checkU32(title: string, n: number) {
   return n;
 }
 
-function cleanBytes(...list: TArg<Uint8Array[]>): void {
+function cleanBytes(...list: Uint8Array[]): void {
   // Wipe temporary secret buffers in place once the caller no longer needs them.
   for (const t of list) t.fill(0);
 }
@@ -71,7 +64,7 @@ function cleanBytes(...list: TArg<Uint8Array[]>): void {
 const EMPTY = /* @__PURE__ */ Uint8Array.of();
 // RFC 9496 §4.4: ristretto255 scalars live modulo the subgroup order l.
 const CURVE_ORDER = /* @__PURE__ */ (() => ed25519.Point.Fn.ORDER)();
-function parseScalar(title: string, bytes: TArg<Uint8Array>) {
+function parseScalar(title: string, bytes: Uint8Array) {
   // Parse canonical 32-byte little-endian scalars; callers that need reduction use modN instead.
   abytes(title, bytes, 32);
   const n = bytesToNumberLE(bytes);
@@ -301,7 +294,7 @@ const encodeScalar = (n: bigint) => numberToBytesLE((n << _3n) & MASK, 32);
 // dividing away the cofactor.
 // https://github.com/paritytech/schnorrkel/blob/98b9cef8abce87833a53daec6bee9ec6f75c7aff/src/keys.rs#L537-L539
 // DIVIDE BY COFACTOR (x>>3n === x/8n)
-const decodeScalar = (n: TArg<Uint8Array>) => bytesToNumberLE(n) >> _3n;
+const decodeScalar = (n: Uint8Array) => bytesToNumberLE(n) >> _3n;
 
 // NOTE: secretKey is 64 bytes (key + nonce). This required for HDKD, since key can be
 // derived not only from seed, but from other keys.
@@ -320,7 +313,7 @@ const decodeScalar = (n: TArg<Uint8Array>) => bytesToNumberLE(n) >> _3n;
  * getPublicKey(secretKey);
  * ```
  */
-export function getPublicKey(secretKey: TArg<Uint8Array>): TRet<Uint8Array> {
+export function getPublicKey(secretKey: Uint8Array): Uint8Array {
   abytes('secretKey', secretKey, 64);
   const scalar = decodeScalar(secretKey.subarray(0, 32));
   return RistrettoPoint.BASE.multiply(scalar).toBytes();
@@ -339,7 +332,7 @@ export function getPublicKey(secretKey: TArg<Uint8Array>): TRet<Uint8Array> {
  * secretFromSeed(randomBytes(32));
  * ```
  */
-export function secretFromSeed(seed: TArg<Uint8Array>): TRet<Uint8Array> {
+export function secretFromSeed(seed: Uint8Array): Uint8Array {
   abytes('seed', seed, 32);
   const r = sha512(seed);
   // Match schnorrkel's Ed25519-compatible seed expansion before normalizing into this
@@ -380,7 +373,7 @@ export function secretFromSeed(seed: TArg<Uint8Array>): TRet<Uint8Array> {
  * const publicKey = getPublicKey(normalized.subarray(0, 64));
  * ```
  */
-export function fromKeypair(pair: TArg<Uint8Array>): TRet<Uint8Array> {
+export function fromKeypair(pair: Uint8Array): Uint8Array {
   abytes('keypair', pair, 96);
   const sk = pair.subarray(0, 32);
   const nonce = pair.subarray(32, 64);
@@ -415,10 +408,10 @@ const SUBSTRATE_CONTEXT = /* @__PURE__ */ utf8ToBytes('substrate');
  * ```
  */
 export function sign(
-  secretKey: TArg<Uint8Array>,
-  message: TArg<Uint8Array>,
-  random: TArg<Uint8Array> = randomBytes(32)
-): TRet<Uint8Array> {
+  secretKey: Uint8Array,
+  message: Uint8Array,
+  random: Uint8Array = randomBytes(32)
+): Uint8Array {
   abytes('message', message);
   abytes('secretKey', secretKey, 64);
   const t = new SigningContext('SigningContext');
@@ -461,11 +454,7 @@ export function sign(
  * verify(message, signature, getPublicKey(secretKey));
  * ```
  */
-export function verify(
-  message: TArg<Uint8Array>,
-  signature: TArg<Uint8Array>,
-  publicKey: TArg<Uint8Array>
-): boolean {
+export function verify(message: Uint8Array, signature: Uint8Array, publicKey: Uint8Array): boolean {
   abytes('message', message);
   abytes('signature', signature, 64);
   abytes('publicKey', publicKey, 32);
@@ -508,10 +497,7 @@ export function verify(
  * getSharedSecret(alice, getPublicKey(bob));
  * ```
  */
-export function getSharedSecret(
-  secretKey: TArg<Uint8Array>,
-  publicKey: TArg<Uint8Array>
-): TRet<Uint8Array> {
+export function getSharedSecret(secretKey: Uint8Array, publicKey: Uint8Array): Uint8Array {
   abytes('secretKey', secretKey, 64);
   abytes('publicKey', publicKey, 32);
   const keyScalar = decodeScalar(secretKey.subarray(0, 32));
@@ -532,11 +518,11 @@ export function getSharedSecret(
  * HDKD.secretHard(secretKey, randomBytes(32));
  * ```
  */
-export const HDKD: TRet<{
+export const HDKD: {
   secretSoft(secretKey: Uint8Array, chainCode: Uint8Array, random?: Uint8Array): Uint8Array;
   publicSoft(publicKey: Uint8Array, chainCode: Uint8Array): Uint8Array;
   secretHard(secretKey: Uint8Array, chainCode: Uint8Array): Uint8Array;
-}> = /* @__PURE__ */ Object.freeze({
+} = /* @__PURE__ */ Object.freeze({
   secretSoft(secretKey, chainCode, random = randomBytes(32)) {
     abytes('secretKey', secretKey, 64);
     abytes('chainCode', chainCode, 32);
@@ -597,12 +583,12 @@ type Proof = { s: bigint; c: bigint };
 const dleq = /* @__PURE__ */ (() => ({
   proove(
     keyScalar: bigint,
-    nonce: TArg<Uint8Array>,
+    nonce: Uint8Array,
     pubPoint: Point,
-    t: TArg<SigningContext>,
+    t: SigningContext,
     input: Point,
     output: Point,
-    random: TArg<Uint8Array>
+    random: Uint8Array
   ) {
     const tx = t as SigningContext;
     const ns = nonce as Uint8Array;
@@ -620,7 +606,7 @@ const dleq = /* @__PURE__ */ (() => ({
     const s = modN(r - c * keyScalar);
     return { proof: { c, s } as Proof, proofBatchable: { R, Hr, s } };
   },
-  verify(pubPoint: Point, t: TArg<SigningContext>, input: Point, output: Point, proof: Proof) {
+  verify(pubPoint: Point, t: SigningContext, input: Point, output: Point, proof: Proof) {
     const tx = t as SigningContext;
     if (pubPoint.equals(RistrettoPoint.ZERO)) return false;
     tx.protoName('DLEQProof');
@@ -638,12 +624,7 @@ const dleq = /* @__PURE__ */ (() => ({
 }))();
 
 // VRF: Verifiable Random Function
-function initVRF(
-  ctx: TArg<Uint8Array>,
-  msg: TArg<Uint8Array>,
-  extra: TArg<Uint8Array>,
-  pubPoint: Point
-) {
+function initVRF(ctx: Uint8Array, msg: Uint8Array, extra: Uint8Array, pubPoint: Point) {
   const t = new SigningContext('SigningContext');
   t.label(ctx);
   t.bytes(msg);
@@ -689,7 +670,7 @@ type VRF = {
  * vrf.verify(msg, sig, getPublicKey(secretKey));
  * ```
  */
-export const vrf: TRet<VRF> = /* @__PURE__ */ Object.freeze({
+export const vrf: VRF = /* @__PURE__ */ Object.freeze({
   sign(msg, secretKey, ctx = EMPTY, extra = EMPTY, random = randomBytes(32)) {
     abytes('msg', msg);
     abytes('secretKey', secretKey, 64);

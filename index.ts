@@ -30,8 +30,8 @@ type Data = string | Uint8Array;
 function toData(d: Data): Uint8Array {
   // Merlin/STROBE operate on byte strings.
   // JS strings are accepted here only as a UTF-8 convenience wrapper.
-  if (typeof d === 'string') return utf8ToBytes(d) as Uint8Array;
-  if (isBytes(d)) return d as Uint8Array;
+  if (typeof d === 'string') return utf8ToBytes(d);
+  if (isBytes(d)) return d;
   throw new TypeError('Wrong data');
 }
 // Could've used bytes from hashes/assert, but we add extra arg
@@ -95,8 +95,8 @@ const Flags = /* @__PURE__ */ (() =>
 // Minimal STROBE-128 subset for Merlin: metadata / AD / PRF / KEY only,
 // with transport operations intentionally unsupported.
 class Strobe128 {
-  state: Uint8Array = new Uint8Array(200);
-  state32: Uint32Array;
+  state: Uint8Array<ArrayBuffer> = new Uint8Array(200);
+  state32: Uint32Array<ArrayBuffer>;
   pos: number = 0;
   posBegin: number = 0;
   curFlags: number = 0;
@@ -127,7 +127,7 @@ class Strobe128 {
     }
   }
   // keccak.xof()
-  private squeeze(len: number): Uint8Array {
+  private squeeze(len: number): Uint8Array<ArrayBuffer> {
     const data = new Uint8Array(len);
     for (let i = 0; i < data.length; i++) {
       // PRF uses zero input bytes, so duplex emits state[pos] and then overwrites
@@ -173,7 +173,7 @@ class Strobe128 {
     this.beginOp(Flags.A, more);
     this.absorb(toData(data));
   }
-  PRF(len: number, more: boolean): Uint8Array {
+  PRF(len: number, more: boolean): Uint8Array<ArrayBuffer> {
     this.beginOp(Flags.I | Flags.A | Flags.C, more);
     return this.squeeze(len);
   }
@@ -216,7 +216,7 @@ class Merlin {
     this.strobe.metaAD(numberToBytesLE(message.length, 4), true);
     this.strobe.AD(message, false);
   }
-  challengeBytes(label: Data, len: number): Uint8Array {
+  challengeBytes(label: Data, len: number): Uint8Array<ArrayBuffer> {
     this.strobe.metaAD(label, false);
     checkU32('Merlin.challengeBytes', len);
     // Merlin frames label || LE32(len) as one continued meta-AD operation before the PRF output.
@@ -265,7 +265,7 @@ class SigningContext extends Merlin {
     len: number,
     random: Uint8Array,
     nonceSeeds: Uint8Array[] = []
-  ): Uint8Array {
+  ): Uint8Array<ArrayBuffer> {
     checkU32('SigningContext.witnessBytes', len);
     const strobeRng = this.strobe.clone();
     for (const ns of nonceSeeds) {
@@ -522,9 +522,13 @@ export function getSharedSecret(
  * ```
  */
 export const HDKD: {
-  secretSoft(secretKey: Uint8Array, chainCode: Uint8Array, random?: Uint8Array): Uint8Array;
-  publicSoft(publicKey: Uint8Array, chainCode: Uint8Array): Uint8Array;
-  secretHard(secretKey: Uint8Array, chainCode: Uint8Array): Uint8Array;
+  secretSoft(
+    secretKey: Uint8Array,
+    chainCode: Uint8Array,
+    random?: Uint8Array
+  ): Uint8Array<ArrayBuffer>;
+  publicSoft(publicKey: Uint8Array, chainCode: Uint8Array): Uint8Array<ArrayBuffer>;
+  secretHard(secretKey: Uint8Array, chainCode: Uint8Array): Uint8Array<ArrayBuffer>;
 } = /* @__PURE__ */ Object.freeze({
   secretSoft(secretKey, chainCode, random = randomBytes(32)) {
     abytes('secretKey', secretKey, 64);
@@ -648,10 +652,10 @@ type VRF = {
   sign(
     msg: Uint8Array,
     secretKey: Uint8Array,
-    ctx: Uint8Array,
-    extra: Uint8Array,
+    ctx?: Uint8Array,
+    extra?: Uint8Array,
     random?: Uint8Array
-  ): Uint8Array;
+  ): Uint8Array<ArrayBuffer>;
   verify(
     msg: Uint8Array,
     signature: Uint8Array,

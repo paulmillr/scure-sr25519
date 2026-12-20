@@ -210,11 +210,12 @@ class Merlin {
     this.appendMessage('dom-sep', label);
   }
   appendMessage(label: Data, message: Data): void {
+    const msg = toData(message);
     this.strobe.metaAD(label, false);
-    checkU32('Merlin.appendMessage', message.length);
+    checkU32('Merlin.appendMessage', msg.length);
     // Merlin frames label || LE32(len) as one continued meta-AD operation before the AD payload.
-    this.strobe.metaAD(numberToBytesLE(message.length, 4), true);
-    this.strobe.AD(message, false);
+    this.strobe.metaAD(numberToBytesLE(msg.length, 4), true);
+    this.strobe.AD(msg, false);
   }
   challengeBytes(label: Data, len: number): Uint8Array<ArrayBuffer> {
     this.strobe.metaAD(label, false);

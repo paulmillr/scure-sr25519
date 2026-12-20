@@ -4,7 +4,7 @@ import { describe, it } from '@paulmillr/jsbt/test.js';
 import { deepStrictEqual, notDeepStrictEqual, throws } from 'node:assert';
 import * as sr25519 from '../index.ts';
 
-const { Strobe128, SigningContext } = sr25519.__tests;
+const { Strobe128, Merlin, SigningContext } = sr25519.__tests;
 const RistrettoPoint = ed25519.ristretto255.Point;
 
 describe('sr25519', () => {
@@ -448,6 +448,15 @@ describe('sr25519', () => {
       // - i+64: (panic): called `Result::unwrap()` on an `Err` value: ScalarFormatError
     });
   });
+});
+
+it('Merlin.appendMessage frames UTF-8 byte length rather than UTF-16 code unit length', () => {
+  const mStr = new Merlin('test');
+  const mBytes = new Merlin('test');
+  const text = 'héllo🦀';
+  mStr.appendMessage('msg', text);
+  mBytes.appendMessage('msg', new TextEncoder().encode(text));
+  deepStrictEqual(mStr.challengeBytes('out', 32), mBytes.challengeBytes('out', 32));
 });
 
 it.runWhen(import.meta.url);
